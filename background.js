@@ -12,7 +12,7 @@ var DEFAULTS = { downloadFolder: "civitai", downloadedIds: {} };
 
 // 版本信标：worker 每次启动在 service worker 控制台打一行，方便核对是否刷新到最新代码。
 // chrome://extensions 的「Service Worker」链接打开的 DevTools 能看到。
-console.log("[civitai-dl] background service worker booted v1.6.0 @", new Date().toISOString());
+console.log("[civitai-dl] background service worker booted v1.1.0 @", new Date().toISOString());
 
 // ---------- 已下载记录（去重用，持久化到 chrome.storage.local.downloadedIds） ----------
 // { "<id>": "<filename>" }。成功下载后写入。
