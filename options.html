@@ -12,26 +12,53 @@
     label { display: block; font-weight: 600; margin-bottom: 6px; font-size: 13px; }
     .desc { color: #6a6a73; font-size: 12px; margin-top: 4px; line-height: 1.5; }
     input[type=text] { width: 100%; padding: 8px 10px; border: 1px solid #d0d0d6; border-radius: 6px; font-size: 13px; font-family: inherit; box-sizing: border-box; }
-    .save { margin-top: 8px; padding: 9px 20px; border-radius: 6px; border: 0; background: #ff6b35; color: #fff; font-weight: 600; cursor: pointer; font-size: 13px; }
+    button { font-family: inherit; cursor: pointer; }
+    .save { margin-top: 8px; padding: 9px 20px; border-radius: 6px; border: 0; background: #ff6b35; color: #fff; font-weight: 600; font-size: 13px; }
     .save:hover { background: #ff7d4d; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
     .saved { display: none; color: #2a8a3a; font-size: 12px; margin-left: 10px; }
     .path { background: #f0f0f4; padding: 6px 10px; border-radius: 6px; font-family: Consolas, monospace; font-size: 12px; color: #3a3a42; margin-top: 6px; word-break: break-all; }
+    code { background: #f0f0f4; padding: 1px 5px; border-radius: 4px; font-family: Consolas, monospace; font-size: 12px; }
+    .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .btns button { padding: 8px 14px; border-radius: 6px; border: 1px solid #d0d0d6; background: #fff; color: #1f1f23; font-size: 13px; }
+    .btns button:hover { background: #f0f0f4; }
+    .result { display: none; margin-top: 8px; padding: 8px 10px; border-radius: 6px; font-size: 12px; line-height: 1.6; word-break: break-all; }
+    .result.ok { display: block; background: #eaf6ec; color: #2a8a3a; }
+    .result.bad { display: block; background: #fdeeee; color: #a33a3a; }
   </style>
 </head>
 <body>
   <div class="card">
     <h1>Civitai 下载助手</h1>
-    <div class="sub">配置下载目录命名。</div>
+    <div class="sub">配置保存位置与命名。</div>
     <div class="field">
-      <label for="folder">顶层目录名</label>
+      <label for="folder">保存子目录（相对 Chrome 下载目录，可多级）</label>
       <input type="text" id="folder" placeholder="civitai" />
-      <div class="desc">文件保存到「Chrome 下载目录 / 此目录 / 作者名 / id.ext」。留空则直接「下载目录 / 作者 / id.ext」。</div>
+      <div class="desc">文件保存到「Chrome 下载目录 / 此子目录 / 作者名 / id.ext」。可以写多级，例如 <code>civitai/视频</code>；留空则直接保存到「下载目录 / 作者 / id.ext」。</div>
+      <div class="path" id="preview"></div>
     </div>
     <div>
       <button class="save" id="save">保存</button>
       <span class="saved" id="saved">已保存</span>
     </div>
-    <div class="path" id="preview">预览路径：下载目录/civitai/&lt;作者&gt;/&lt;id&gt;.jpg</div>
+
+    <hr style="border:0;border-top:1px solid #eee;margin:24px 0;" />
+    <div class="field">
+      <label>下载位置</label>
+      <div class="desc">浏览器规定扩展只能写入「Chrome 下载目录」及其子文件夹。想把文件放到别的磁盘或别的文件夹，需要更改 Chrome 的下载目录（对浏览器里的所有下载生效）。</div>
+      <div class="btns">
+        <button id="open-dl-settings">更改 Chrome 下载目录</button>
+        <button id="open-dl-folder">打开下载文件夹</button>
+      </div>
+    </div>
+
+    <hr style="border:0;border-top:1px solid #eee;margin:24px 0;" />
+    <div class="field">
+      <label>下载自检</label>
+      <div class="desc">下载一个扩展自带的测试文件（随后自动删除），确认它能落到上面的子目录里。如果浏览器里有别的扩展（下载管理器、视频嗅探器等）接管了下载文件名，这里会报出来——那种情况下文件会散落在下载目录根目录，不会按「作者 / id」归类。</div>
+      <button class="save" id="selftest" style="background:#6a6a73;">开始自检</button>
+      <div class="result" id="selftest-result"></div>
+    </div>
 
     <hr style="border:0;border-top:1px solid #eee;margin:24px 0;" />
     <div class="field">

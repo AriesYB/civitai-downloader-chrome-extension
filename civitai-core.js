@@ -66,12 +66,18 @@
 
   // ---------- 从标题提取作者 ----------
   // civitai 详情页 title: "Image posted by <作者>"；post 页: "Image post by <作者>"
+  // 兼容 "posted by / post by / created by / uploaded by / shared by" 与 "<作者>'s image"，
+  // 并去掉 " - Civitai" / " | Civitai" / " on Civitai" 这类站点后缀。
   CORE.extractAuthorFromTitle = function (title) {
-    try {
-      var t = String(title || "").match(/(?:post|creat)(?:ed)?\s+by\s+(.+?)(?:\s+[-|]\s+.+|[.\s]*$)/i);
-      if (t && t[1]) return t[1].trim();
-    } catch (e) {}
-    return null;
+    var t = String(title || "").replace(/\s+/g, " ").trim();
+    var m = t.match(/\b(?:post|creat|upload|shar)(?:e[ds]|ing|s)?\s+(?:by|from)\s+(.+)$/i);
+    if (!m) m = t.match(/^(.+?)['’]s\s+(?:image|video|post|photo|pic)\b/i);
+    if (!m || !m[1]) return null;
+    var name = m[1]
+      .replace(/\s+[-–—|·]\s+.*$/, "")      // " - Civitai"：要求分隔符两侧有空白，避免切掉 "Amy-Lee" 这类名字
+      .replace(/\s+on\s+civitai\b.*$/i, "")
+      .replace(/[.\s]+$/, "");
+    return name || null;
   };
 
   // ---------- 文件系统安全名 ----------
@@ -86,8 +92,27 @@
     return s;
   };
 
+  // Windows 保留设备名（con / nul / aux / prn / com1 …）不能当文件/目录名，Chrome 会强制改名，
+  // 那样落盘路径就对不上 → 加下划线避开。
+  function avoidReserved(seg) {
+    return /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?$/i.test(seg) ? seg + "_" : seg;
+  }
+  // sanitizeSegment + 保留名处理：所有会变成目录/文件名的片段都应走这里
+  CORE.safeSegment = function (name) {
+    return avoidReserved(CORE.sanitizeSegment(name));
+  };
+
+  // ---------- 多级相对路径 ----------
+  // "civitai\\视频 / 收藏" -> "civitai/视频/收藏"。逐段清洗，丢弃空段和 "."/".."（Chrome 会拒绝）。
+  CORE.sanitizeRelativePath = function (path) {
+    return String(path || "").split(/[\\/]+/).map(function (seg) {
+      return CORE.safeSegment(seg);
+    }).filter(function (seg) { return seg && seg !== "." && seg !== ".."; }).join("/");
+  };
+
   // ---------- 扩展名推断 ----------
-  CORE.inferExtension = function (url, contentType) {
+  // kind 为 "video" 且地址/响应头都推断不出扩展名时，按 mp4 兜底（以前一律当成 jpg）。
+  CORE.inferExtension = function (url, contentType, kind) {
     var ext = null;
     if (url) {
       // 只看路径部分（去掉 query/hash），并排除主机名（image.civitai.com 里的 .com 别误判）
@@ -114,6 +139,7 @@
       else if (ct.indexOf("gif") >= 0) ext = "gif";
       else if (ct.indexOf("jpeg") >= 0 || ct.indexOf("jpg") >= 0) ext = "jpg";
     }
+    if (!ext && kind === "video") ext = "mp4";
     if (!ext) ext = "jpg";
     // 规范化
     if (ext === "jpeg") ext = "jpg";
@@ -157,7 +183,7 @@
     // 作者为空时给一个 unknown 兜底目录，避免文件全堆在根
     parts.push(author || "unknown");
     if (!id) id = "unknown_" + Date.now();
-    parts.push(id + "." + ext);
+    parts.push(avoidReserved(id) + "." + ext);
     return parts.join("/");
   };
 

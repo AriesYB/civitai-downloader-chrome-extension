@@ -13,7 +13,7 @@ English · [中文](README.md) · [Disclaimer](#-disclaimer)
 
 </div>
 
-> Batch-select images and videos on civitai.red **list pages and post pages, then download them with one click**. Files are auto-organized into `top-level folder / author / id.ext`, saving you from right-clicking "Save As" one by one.
+> Batch-select images and videos on civitai.red **list pages and post pages, then download them with one click**. Files are auto-organized into `subfolder / author / id.ext`, saving you from right-clicking "Save As" one by one.
 
 ---
 
@@ -21,8 +21,12 @@ English · [中文](README.md) · [Disclaimer](#-disclaimer)
 
 - ✅ **Batch select & download** — click to toggle / `Shift + click` range select / select all / videos only / images only / invert / clear
 - ✅ **Original quality** — reads the original image/video URL directly from the DOM on post pages (no re-encoding); auto-opens detail pages for list pages
-- ✅ **Smart deduplication** — successfully downloaded media is recorded and auto-skipped on subsequent selections, preventing duplicate downloads
-- ✅ **Auto-organized** — files saved into `top-level folder / author / id.ext`
+- ✅ **Auto-organized** — files saved into `subfolder / author / id.ext`; the subfolder can have several levels (e.g. `civitai/videos/favorites`)
+- ✅ **Author detection** — taken from the card or the page URL (`/user/<name>/videos`) first, then from the detail page
+- ✅ **Download queue** — tasks are persisted and can be retried / paused / resumed / deleted; if the browser recycles the background worker, in-flight downloads are picked up again instead of restarted
+- ✅ **Save-location check** — every file's real save path is verified after download; if another extension rewrites the file name it is reported as an error instead of a false "completed"
+- ✅ **Smart deduplication** — media already present in the download folder is auto-skipped, preventing duplicate downloads
+- ✅ **Draggable floating panel** — drag the panel anywhere (its position is remembered); double-click the title bar to reset
 - ✅ **Right-click save** — right-click any image/video to download just that one
 - ✅ **Native downloads** — uses the browser's native `chrome.downloads` API: no CORS restrictions, correct Referer included
 - ✅ **SPA-aware** — MutationObserver handles lazy loading, route changes, and dynamically added cards
@@ -36,12 +40,14 @@ This extension is not on the Chrome Web Store. Load it in developer mode:
 1. Download / clone this repository.
 2. Open Chrome and navigate to `chrome://extensions`.
 3. Toggle **Developer mode** (top-right) on.
-4. Click **Load unpacked** and select the `chrome_extension/` directory.
+4. Click **Load unpacked** and select the repository root (the directory that contains `manifest.json`).
 5. The extension icon appears in the toolbar. Open [civitai.red](https://civitai.red) and log in, then you're ready to go.
 
 > 💡 **Edge / Brave and other Chromium browsers** are also supported — same steps (Edge uses `edge://extensions`).
 >
 > ⚠️ **If a "Save As" dialog pops up for every file**: go to `chrome://settings/downloads` and turn off **"Ask where to save each file before downloading"**.
+>
+> 💡 **After updating the extension code** (and reloading it), civitai.red tabs that were already open must be **refreshed** to pick up the new page script.
 
 ---
 
@@ -49,12 +55,13 @@ This extension is not on the Chrome Web Store. Load it in developer mode:
 
 ### Option 1: Select + Batch Download (list pages / post pages)
 
-1. On civitai.red list or post pages, **a checkbox appears on the top-left of each card**.
-2. Click to select images/videos you want; hold `Shift` and click another card for **range selection**.
-3. Click the extension icon in the toolbar. In the popup you can:
-   - **Select all / Videos only / Images only / Invert / Clear**
-   - See "N selected"
-4. Click **Download Selected**. Files download to `Chrome Downloads / top-level folder / author / id.ext`.
+1. Open a civitai.red list page (e.g. `/images`, `/user/<name>/videos`) or a post page. A floating panel **"Civitai 下载"** appears on the right.
+2. Click **开启选择模式** (enable select mode) — a checkbox appears on the top-left of each card. Click to select images/videos; hold `Shift` and click another card for **range selection**.
+3. Use the panel's **Select all / Videos only / Images only / Invert / Clear** buttons and see how many items are selected. The toolbar popup offers the same actions.
+4. Click **下载所选** (Download Selected). Expand **下载列表** (download list) in the panel to see each task's status and retry / pause / resume / delete; hover a completed task to see where the file was actually saved.
+5. **Drag the panel's title bar** to move it anywhere (the position is remembered); **double-click the title bar** to reset it.
+
+Files are saved to `Chrome Downloads / subfolder / author / id.ext` — see "Save Path" below.
 
 ### Option 2: Right-click Save (any image/video)
 
@@ -67,22 +74,26 @@ Right-click any image or video → **"Civitai: Save this image/video (original q
 ## 📁 Save Path
 
 ```
-<Chrome Downloads> / <top-level folder> / <author> / <media id>.<extension>
+<Chrome Downloads> / <subfolder> / <author> / <media id>.<extension>
 ```
 
 | Field | Description |
 |-------|-------------|
-| **Top-level folder** | Configurable in settings; defaults to `civitai`. Leave empty for `Downloads / author / id.ext` |
-| **Author** | From the page author info on post pages; from the detail page on list pages |
+| **Subfolder** | Configurable in settings; defaults to `civitai`, may have several levels (e.g. `civitai/videos/favorites`). Leave empty for `Downloads / author / id.ext` |
+| **Author** | Taken from the card / page URL (`/user/<name>/…`) first, then from the detail page; `unknown` when neither is available |
 | **Filename** | `<media id>.<extension>`, e.g. `110915488.jpg`, `48496093.mp4` |
+
+> 💡 The browser only allows an extension to write to the **Chrome Downloads folder** and its subfolders — it cannot silently save elsewhere. To put files on another drive or folder, change the browser's download location (this applies to all downloads); the settings page has a button that takes you straight there.
 
 ---
 
 ## ⚙️ Settings
 
-Click the toolbar icon → **Open Settings** to configure:
+Click the toolbar icon → **Open Settings**, or the ⚙ in the floating panel's title bar:
 
-- **Top-level folder name** — customize the first-level directory; leave empty to skip it.
+- **Save subfolder** — may have several levels; leave empty to skip it.
+- **Change Chrome download location / open the download folder** — see "Save Path" above.
+- **Download self-test** — downloads a small test file (deleted right away) to confirm files land inside the subfolder. See the first FAQ entry.
 - **Download history** — view deduplicated count; one-click clear.
 
 ---
@@ -95,6 +106,10 @@ Downloads use the browser's **native `chrome.downloads`** (same path as right-cl
 - **Correct Referer automatically** — the download request is sent with the origin of the current civitai.red tab, so `Referer: https://civitai.red/` is naturally correct.
 - **Subdirectories supported** — passing `civitai/<author>/<id>.<ext>` makes Chrome create the folders automatically.
 
+**File names, and where files actually end up.** Chrome lets every installed extension with an `onDeterminingFilename` listener vote on a download's file name, and the last one in load order wins — even if it only registered a listener and did nothing. This extension votes for its own downloads, then verifies the real save path once the target is determined. If another extension rewrote the path, the file is discarded, the task fails with an explicit reason and the queue is paused (see FAQ). The **download self-test** on the settings page checks for this conflict.
+
+**Download queue.** Tasks are persisted in `chrome.storage`; the background service worker processes them one at a time and, after being recycled by the browser, re-attaches to a download that is still running instead of starting it over.
+
 Getting the original-quality URL has two cases:
 
 - **Post page** (`/posts/<id>`): the gallery already shows `original=true` images/videos → **read the DOM URL directly without reloading** (saves bandwidth).
@@ -104,6 +119,33 @@ Getting the original-quality URL has two cases:
 ---
 
 ## ❓ FAQ
+
+<details>
+<summary><b>Files don't end up in the author folder — they're scattered in the Downloads root?</b></summary>
+
+Check the task in the panel's download list:
+
+- If it shows <b>failed</b> with "保存位置被其他扩展改写" (save location rewritten by another extension): another installed extension has taken over download file names. Chrome gives the last-loaded extension with an `onDeterminingFilename` listener the final say — even one that only registers a listener and does nothing. Typical culprits are download managers and video sniffers (IDM, Xunlei/Thunder, FDM, Motrix, DownThemAll, Video DownloadHelper…), or <b>a second copy of this extension</b>. This extension cannot jump ahead of that order; it reports the problem instead: the renamed file is deleted and the queue is paused.
+
+  Fix: disable that extension on `chrome://extensions` (or remove the duplicate copy), run the download self-test on the settings page until it passes, then click 重试全部 / 恢复全部 (retry all / resume all) in the panel.
+
+- If it shows <b>completed</b>: hover the task to see the actual save path. If the file really is somewhere else, please open an Issue with the background (service worker) console log.
+
+</details>
+
+<details>
+<summary><b>Author shows as "unknown"?</b></summary>
+
+The author is taken from the card and the page URL first, then from the detail page. If it still shows `unknown` on a page like `/user/<name>/videos`, <b>refresh the civitai tab</b> so the new page script takes effect, then select and download again.
+
+</details>
+
+<details>
+<summary><b>Do I have to start over if the download queue is interrupted?</b></summary>
+
+No. The queue is persisted: after the browser recycles the background worker, a download still in progress is picked up again rather than restarted, and unfinished tasks are re-queued automatically. For paused tasks, click 恢复全部 (resume all) to continue.
+
+</details>
 
 <details>
 <summary><b>Downloaded images won't open / look like thumbnails?</b></summary>
@@ -126,7 +168,7 @@ That's Chrome's global download setting — see the ⚠️ note under "Installat
 <details>
 <summary><b>Will it download duplicate files?</b></summary>
 
-No. Successfully downloaded media IDs are recorded in `chrome.storage` and auto-skipped on subsequent selections. You can view or clear the history on the settings page.
+No. Before downloading, the extension checks Chrome's download history: media that is already in the download folder and still on disk is skipped. Successful downloads are also recorded, and the record can be viewed or cleared on the settings page.
 </details>
 
 ---
@@ -134,23 +176,23 @@ No. Successfully downloaded media IDs are recorded in `chrome.storage` and auto-
 ## 🧩 Directory Structure
 
 ```
-chrome_extension/
+civitai-downloader-chrome-extension/
 ├── manifest.json          # MV3: downloads/storage/scripting/tabs/notifications/contextMenus
-├── civitai-core.js        # shared pure functions (page detection, id parsing, path building)
-├── background.js          # service worker: chrome.downloads + contextMenus + message relay
-├── content.js             # page injection: selection UI + range select + URL fetch (DOM/iframe) + right-click save
+├── civitai-core.js        # shared pure functions (page detection, id parsing, author names, path building)
+├── background.js          # service worker: persisted download queue + file-name vote & save-path check + contextMenus + message routing
+├── content.js             # page injection: draggable floating panel + select / range select + author detection + download list
 ├── content.css            # checkbox / floating panel styles
 ├── popup.html / popup.js  # toolbar popup
-├── options.html / options.js  # settings page
+├── options.html / options.js  # settings page (subfolder / download location / self-test / history)
 ├── gen-icons.js           # generate icons (node gen-icons.js)
 └── icons/                 # 16/32/48/128 PNG
 ```
 
 ### For maintainers
 
-- `civitai-core.js`: pure functions (page detection, id extraction, filename/extension, path building), shared across pages.
-- `content.js`: injects checkboxes + floating panel; handles SPA routing & lazy loading (MutationObserver); Shift range-select sorts by on-screen visual position; URL fetching (post reads DOM / list pages open iframe detail pages); right-click save; sends `{id,url,author}` to background.
-- `background.js`: `chrome.downloads.download({url, filename:"civitai/<author>/<id>.<ext>"})` native download; `contextMenus` registration & relay; message forwarding.
+- `civitai-core.js`: pure functions (page detection, id extraction, author names, filename/extension, path building), shared across pages.
+- `content.js`: injects the draggable floating panel + checkboxes; handles SPA routing & lazy loading (MutationObserver); Shift range-select; author detection (card link → walk up to an author row outside the card → page URL → title); right-click save; sends `{id, url, author, kind, pageUrl}` to background.
+- `background.js`: the task queue is persisted in `chrome.storage.local.queue` and processed one at a time; URL fetching (use the URL if the task has one, otherwise open the detail page in a tab and inject a script). For each download it votes on the file name via `onDeterminingFilename`, verifies the real save path once the target is determined, and treats a rewritten path as a conflict (`handleNameConflict`). On every start the service worker runs recovery (`boot`) and re-attaches to a download that is still in progress, so nothing is downloaded twice.
 
 ---
 
